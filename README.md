@@ -117,26 +117,6 @@ streamlit run app.py
 
 打开 `http://localhost:8501`。
 
-### Streamlit 页面返回 500 的修复
-
-若终端出现：
-
-```text
-TypeError: GZipResponder.__init__() missing 1 required keyword-only argument: 'thread_minimum_size'
-```
-
-这是 Streamlit 与 Starlette 1.4.0 的依赖兼容问题。项目已在 `requirements.txt` 中限制 `starlette<1.4.0`。已有环境可执行：
-
-```powershell
-python -m pip install --upgrade --force-reinstall "starlette<1.4.0"
-python -m pip check
-streamlit run app.py
-```
-
-更多说明见 `docs/troubleshooting.md`。
-
-不配置 API Key 时，系统使用确定性离线生成器，可运行全部 20 条基准题验证完整链路。
-
 ## 模型与 Prompt 配置
 
 复制 `.env.example` 为 `.env`：
@@ -163,6 +143,9 @@ Prompt 版本：
 真实模型鲁棒性实验建议关闭缓存。
 
 ## Streamlit 页面
+
+![home_page.png](assets\home_page.png)
+![history_page.png](assets\history_page.png)
 
 ### 自然语言查询
 
@@ -250,8 +233,6 @@ python scripts/run_benchmark.py \
 ### Case Stability
 
 3 次运行的逐题稳定性表明：`baseline_v1` 的 11 个正确 Case 基本稳定通过，而 `schema_guard_v2` 能稳定修复多类销售额、状态过滤、多表 JOIN 与时间分析问题，但对平均折扣、部分订单计数/反连接问题仍存在规则过度泛化。
-
-![Case stability](assets/case_stability.png)
 
 完整实验文件：
 
