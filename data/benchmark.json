@@ -1,0 +1,186 @@
+[
+  {
+    "id": "B001",
+    "question": "各地区的总销售额是多少？",
+    "expected_sql": "SELECT c.region, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY c.region ORDER BY total_revenue DESC",
+    "category": "join_aggregation",
+    "difficulty": "medium",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B002",
+    "question": "按月份展示销售额趋势",
+    "expected_sql": "SELECT substr(o.order_date, 1, 7) AS month, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY month ORDER BY month",
+    "category": "time_series",
+    "difficulty": "medium",
+    "ordered": true,
+    "semantic_ordered": true
+  },
+  {
+    "id": "B003",
+    "question": "不同品类的销售额排名",
+    "expected_sql": "SELECT p.category, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY p.category ORDER BY total_revenue DESC",
+    "category": "join_aggregation",
+    "difficulty": "medium",
+    "ordered": true,
+    "semantic_ordered": true
+  },
+  {
+    "id": "B004",
+    "question": "消费金额最高的前10名客户",
+    "expected_sql": "SELECT c.customer_name, c.region, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_spend FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY c.customer_id, c.customer_name, c.region ORDER BY total_spend DESC LIMIT 10",
+    "category": "ranking",
+    "difficulty": "hard",
+    "ordered": true,
+    "semantic_ordered": true,
+    "semantic_expected_columns": [
+      "customer_name",
+      "total_spend"
+    ]
+  },
+  {
+    "id": "B005",
+    "question": "订单状态分布情况",
+    "expected_sql": "SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY order_count DESC",
+    "category": "aggregation",
+    "difficulty": "easy",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B006",
+    "question": "平均订单金额是多少？",
+    "expected_sql": "WITH order_totals AS (SELECT o.order_id, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS order_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY o.order_id) SELECT ROUND(AVG(order_revenue), 2) AS average_order_value FROM order_totals",
+    "category": "cte",
+    "difficulty": "hard",
+    "ordered": false,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B007",
+    "question": "按月统计新增客户数量",
+    "expected_sql": "SELECT substr(signup_date, 1, 7) AS month, COUNT(*) AS new_customers FROM customers GROUP BY month ORDER BY month",
+    "category": "time_series",
+    "difficulty": "easy",
+    "ordered": true,
+    "semantic_ordered": true
+  },
+  {
+    "id": "B008",
+    "question": "销量最高的前10个产品",
+    "expected_sql": "SELECT p.product_name, SUM(oi.quantity) AS units_sold FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.product_name ORDER BY units_sold DESC LIMIT 10",
+    "category": "ranking",
+    "difficulty": "medium",
+    "ordered": true,
+    "semantic_ordered": true
+  },
+  {
+    "id": "B009",
+    "question": "各品类的平均折扣是多少？",
+    "expected_sql": "SELECT p.category, ROUND(AVG(oi.discount) * 100, 2) AS average_discount_pct FROM order_items oi JOIN products p ON p.product_id = oi.product_id GROUP BY p.category ORDER BY average_discount_pct DESC",
+    "category": "aggregation",
+    "difficulty": "medium",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B010",
+    "question": "数据库里一共有多少订单？",
+    "expected_sql": "SELECT COUNT(*) AS order_count FROM orders",
+    "category": "count",
+    "difficulty": "easy",
+    "ordered": false,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B011",
+    "question": "各地区分别有多少客户？",
+    "expected_sql": "SELECT region, COUNT(*) AS customer_count FROM customers GROUP BY region ORDER BY customer_count DESC, region",
+    "category": "aggregation",
+    "difficulty": "easy",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B012",
+    "question": "各商品品类的平均单价是多少？",
+    "expected_sql": "SELECT category, ROUND(AVG(unit_price), 2) AS average_unit_price FROM products GROUP BY category ORDER BY average_unit_price DESC, category",
+    "category": "aggregation",
+    "difficulty": "easy",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B013",
+    "question": "已完成订单的销售额是多少？",
+    "expected_sql": "SELECT ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS completed_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status = 'completed'",
+    "category": "filter_aggregation",
+    "difficulty": "medium",
+    "ordered": false,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B014",
+    "question": "不同客户类型的订单数量",
+    "expected_sql": "SELECT c.segment, COUNT(o.order_id) AS order_count FROM customers c JOIN orders o ON o.customer_id = c.customer_id GROUP BY c.segment ORDER BY order_count DESC, c.segment",
+    "category": "join_aggregation",
+    "difficulty": "medium",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B015",
+    "question": "没有产生任何销量的商品有哪些？",
+    "expected_sql": "SELECT p.product_id, p.product_name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.product_id WHERE oi.order_item_id IS NULL ORDER BY p.product_id",
+    "category": "anti_join",
+    "difficulty": "hard",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B016",
+    "question": "从未下过订单的客户有哪些？",
+    "expected_sql": "SELECT c.customer_id, c.customer_name FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.order_id IS NULL ORDER BY c.customer_id",
+    "category": "anti_join",
+    "difficulty": "hard",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B017",
+    "question": "销售额最高的日期是哪一天？",
+    "expected_sql": "SELECT o.order_date, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY o.order_date ORDER BY total_revenue DESC, o.order_date LIMIT 1",
+    "category": "ranking",
+    "difficulty": "hard",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B018",
+    "question": "下单超过5次的客户及订单数",
+    "expected_sql": "SELECT c.customer_name, COUNT(o.order_id) AS order_count FROM customers c JOIN orders o ON o.customer_id = c.customer_id GROUP BY c.customer_id, c.customer_name HAVING COUNT(o.order_id) > 5 ORDER BY order_count DESC, c.customer_name",
+    "category": "having",
+    "difficulty": "hard",
+    "ordered": true,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B019",
+    "question": "取消订单率是多少？",
+    "expected_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancellation_rate_pct FROM orders",
+    "category": "conditional_aggregation",
+    "difficulty": "medium",
+    "ordered": false,
+    "semantic_ordered": false
+  },
+  {
+    "id": "B020",
+    "question": "2025年上半年的月度销售额",
+    "expected_sql": "SELECT substr(o.order_date, 1, 7) AS month, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' AND o.order_date >= '2025-01-01' AND o.order_date < '2025-07-01' GROUP BY month ORDER BY month",
+    "category": "date_filter",
+    "difficulty": "hard",
+    "ordered": true,
+    "semantic_ordered": true
+  }
+]

@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Rebuild deterministic demo database
+        run: python scripts/create_sample_db.py
+      - name: Run tests
+        run: pytest
+      - name: Run deterministic benchmark
+        run: python scripts/run_benchmark.py --label ci_baseline
+      - name: Run offline experiment matrix
+        run: python scripts/run_experiments.py --repeats 1

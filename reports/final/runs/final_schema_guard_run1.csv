@@ -1,0 +1,133 @@
+﻿case_id,question,category,difficulty,passed,execution_success,result_match,semantic_match,strict_match,comparison_status,repaired,latency_ms,provider,model,prompt_version,cache_hit,input_tokens,output_tokens,total_tokens,repeat_index,generated_sql,executed_sql,expected_sql,error_type,error_stage,mismatch_reason,semantic_mismatch_reason,strict_mismatch_reason,semantic_column_mapping,error
+B001,各地区的总销售额是多少？,join_aggregation,medium,True,True,True,True,False,semantic_only,False,16617.88,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,1667,3901,1,"SELECT c.region,
+       COALESCE(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 0) AS total_sales
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status != 'cancelled'
+LEFT JOIN order_items oi ON o.order_id = oi.order_id
+LEFT JOIN products p ON oi.product_id = p.product_id
+GROUP BY c.region
+ORDER BY total_sales DESC, c.region;","SELECT * FROM (
+SELECT c.region,
+       COALESCE(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 0) AS total_sales
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status != 'cancelled'
+LEFT JOIN order_items oi ON o.order_id = oi.order_id
+LEFT JOIN products p ON oi.product_id = p.product_id
+GROUP BY c.region
+ORDER BY total_sales DESC, c.region
+) AS _copilot_result LIMIT 500","SELECT c.region, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY c.region ORDER BY total_revenue DESC",,,,,"column_mismatch: actual=['region', 'total_sales'], expected=['region', 'total_revenue']","{'region': 'region', 'total_revenue': 'total_sales'}",
+B002,按月份展示销售额趋势,time_series,medium,True,True,True,True,False,semantic_only,False,8582.57,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,911,3145,1,"SELECT strftime('%Y-%m', o.order_date) AS month, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS sales_amount FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status <> 'cancelled' GROUP BY month ORDER BY month;","SELECT * FROM (
+SELECT strftime('%Y-%m', o.order_date) AS month, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS sales_amount FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status <> 'cancelled' GROUP BY month ORDER BY month
+) AS _copilot_result LIMIT 500","SELECT substr(o.order_date, 1, 7) AS month, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY month ORDER BY month",,,,,"column_mismatch: actual=['month', 'sales_amount'], expected=['month', 'total_revenue']","{'month': 'month', 'total_revenue': 'sales_amount'}",
+B003,不同品类的销售额排名,join_aggregation,medium,True,True,True,True,False,semantic_only,False,30691.8,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,3803,6037,1,"WITH non_cancelled_order_items AS (
+  SELECT oi.product_id, oi.quantity, oi.discount
+  FROM order_items oi
+  JOIN orders o ON oi.order_id = o.order_id
+  WHERE o.status != 'cancelled'
+),
+category_sales AS (
+  SELECT
+    p.category,
+    COALESCE(SUM(n.quantity * p.unit_price * (1 - n.discount)), 0) AS total_sales
+  FROM products p
+  LEFT JOIN non_cancelled_order_items n ON p.product_id = n.product_id
+  GROUP BY p.category
+)
+SELECT
+  category,
+  total_sales,
+  RANK() OVER (ORDER BY total_sales DESC) AS sales_rank
+FROM category_sales
+ORDER BY sales_rank, category;","SELECT * FROM (
+WITH non_cancelled_order_items AS (
+  SELECT oi.product_id, oi.quantity, oi.discount
+  FROM order_items oi
+  JOIN orders o ON oi.order_id = o.order_id
+  WHERE o.status != 'cancelled'
+),
+category_sales AS (
+  SELECT
+    p.category,
+    COALESCE(SUM(n.quantity * p.unit_price * (1 - n.discount)), 0) AS total_sales
+  FROM products p
+  LEFT JOIN non_cancelled_order_items n ON p.product_id = n.product_id
+  GROUP BY p.category
+)
+SELECT
+  category,
+  total_sales,
+  RANK() OVER (ORDER BY total_sales DESC) AS sales_rank
+FROM category_sales
+ORDER BY sales_rank, category
+) AS _copilot_result LIMIT 500","SELECT p.category, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY p.category ORDER BY total_revenue DESC",,,,,"column_mismatch: actual=['category', 'total_sales', 'sales_rank'], expected=['category', 'total_revenue']","{'category': 'category', 'total_revenue': 'total_sales'}",
+B004,消费金额最高的前10名客户,ranking,hard,True,True,True,True,False,semantic_only,False,8775.21,deepseek,deepseek-v4-flash,schema_guard_v2,False,2236,1016,3252,1,"SELECT c.customer_id, c.customer_name, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS total_spent FROM customers c JOIN orders o ON c.customer_id = o.customer_id JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status <> 'cancelled' GROUP BY c.customer_id, c.customer_name ORDER BY total_spent DESC, c.customer_id LIMIT 10;","SELECT * FROM (
+SELECT c.customer_id, c.customer_name, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS total_spent FROM customers c JOIN orders o ON c.customer_id = o.customer_id JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status <> 'cancelled' GROUP BY c.customer_id, c.customer_name ORDER BY total_spent DESC, c.customer_id LIMIT 10
+) AS _copilot_result LIMIT 500","SELECT c.customer_name, c.region, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_spend FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY c.customer_id, c.customer_name, c.region ORDER BY total_spend DESC LIMIT 10",,,,,"column_mismatch: actual=['customer_id', 'customer_name', 'total_spent'], expected=['customer_name', 'region', 'total_spend']","{'customer_name': 'customer_name', 'total_spend': 'total_spent'}",
+B005,订单状态分布情况,aggregation,easy,True,True,True,True,False,semantic_only,False,7839.68,deepseek,deepseek-v4-flash,schema_guard_v2,False,2233,996,3229,1,"WITH status_counts AS (SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status) SELECT status, order_count, ROUND(order_count * 100.0 / SUM(order_count) OVER (), 2) AS pct FROM status_counts ORDER BY order_count DESC, status;","SELECT * FROM (
+WITH status_counts AS (SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status) SELECT status, order_count, ROUND(order_count * 100.0 / SUM(order_count) OVER (), 2) AS pct FROM status_counts ORDER BY order_count DESC, status
+) AS _copilot_result LIMIT 500","SELECT status, COUNT(*) AS order_count FROM orders GROUP BY status ORDER BY order_count DESC",,,,,"column_mismatch: actual=['status', 'order_count', 'pct'], expected=['status', 'order_count']","{'status': 'status', 'order_count': 'order_count'}",
+B006,平均订单金额是多少？,cte,hard,True,True,True,True,False,semantic_only,False,31784.34,deepseek,deepseek-v4-flash,schema_guard_v2,False,2233,3588,5821,1,"WITH order_amounts AS (
+  SELECT o.order_id,
+         COALESCE(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 0) AS order_total
+  FROM orders o
+  LEFT JOIN order_items oi ON o.order_id = oi.order_id
+  LEFT JOIN products p ON oi.product_id = p.product_id
+  WHERE o.status != 'cancelled'
+  GROUP BY o.order_id
+)
+SELECT ROUND(AVG(order_total), 2) AS avg_order_amount
+FROM order_amounts;","SELECT * FROM (
+WITH order_amounts AS (
+  SELECT o.order_id,
+         COALESCE(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 0) AS order_total
+  FROM orders o
+  LEFT JOIN order_items oi ON o.order_id = oi.order_id
+  LEFT JOIN products p ON oi.product_id = p.product_id
+  WHERE o.status != 'cancelled'
+  GROUP BY o.order_id
+)
+SELECT ROUND(AVG(order_total), 2) AS avg_order_amount
+FROM order_amounts
+) AS _copilot_result LIMIT 500","WITH order_totals AS (SELECT o.order_id, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS order_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY o.order_id) SELECT ROUND(AVG(order_revenue), 2) AS average_order_value FROM order_totals",,,,,"column_mismatch: actual=['avg_order_amount'], expected=['average_order_value']",{'average_order_value': 'avg_order_amount'},
+B007,按月统计新增客户数量,time_series,easy,True,True,True,True,False,semantic_only,False,3314.73,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,356,2590,1,"SELECT strftime('%Y-%m', signup_date) AS month, COUNT(*) AS new_customer_count FROM customers GROUP BY month ORDER BY month","SELECT * FROM (
+SELECT strftime('%Y-%m', signup_date) AS month, COUNT(*) AS new_customer_count FROM customers GROUP BY month ORDER BY month
+) AS _copilot_result LIMIT 500","SELECT substr(signup_date, 1, 7) AS month, COUNT(*) AS new_customers FROM customers GROUP BY month ORDER BY month",,,,,"column_mismatch: actual=['month', 'new_customer_count'], expected=['month', 'new_customers']","{'month': 'month', 'new_customers': 'new_customer_count'}",
+B008,销量最高的前10个产品,ranking,medium,True,True,True,True,False,semantic_only,False,5704.9,deepseek,deepseek-v4-flash,schema_guard_v2,False,2235,669,2904,1,"SELECT p.product_id, p.product_name, SUM(oi.quantity) AS total_quantity FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.product_name ORDER BY total_quantity DESC, p.product_id ASC LIMIT 10;","SELECT * FROM (
+SELECT p.product_id, p.product_name, SUM(oi.quantity) AS total_quantity FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.product_name ORDER BY total_quantity DESC, p.product_id ASC LIMIT 10
+) AS _copilot_result LIMIT 500","SELECT p.product_name, SUM(oi.quantity) AS units_sold FROM order_items oi JOIN products p ON p.product_id = oi.product_id JOIN orders o ON o.order_id = oi.order_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.product_name ORDER BY units_sold DESC LIMIT 10",,,,,"column_mismatch: actual=['product_id', 'product_name', 'total_quantity'], expected=['product_name', 'units_sold']","{'product_name': 'product_name', 'units_sold': 'total_quantity'}",
+B009,各品类的平均折扣是多少？,aggregation,medium,False,True,False,False,False,failed,False,11442.45,deepseek,deepseek-v4-flash,schema_guard_v2,False,2235,1187,3422,1,"SELECT p.category, AVG(oi.discount) AS avg_discount FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status != 'cancelled' GROUP BY p.category ORDER BY p.category;","SELECT * FROM (
+SELECT p.category, AVG(oi.discount) AS avg_discount FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status != 'cancelled' GROUP BY p.category ORDER BY p.category
+) AS _copilot_result LIMIT 500","SELECT p.category, ROUND(AVG(oi.discount) * 100, 2) AS average_discount_pct FROM order_items oi JOIN products p ON p.product_id = oi.product_id GROUP BY p.category ORDER BY average_discount_pct DESC",semantic_result_mismatch,comparison,"semantic_row_missing: expected_row_0=('智能设备', 8.75)","semantic_row_missing: expected_row_0=('智能设备', 8.75)","column_mismatch: actual=['category', 'avg_discount'], expected=['category', 'average_discount_pct']",{},
+B010,数据库里一共有多少订单？,count,easy,True,True,True,True,False,semantic_only,False,3271.0,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,297,2531,1,SELECT COUNT(*) AS total_orders FROM orders;,"SELECT * FROM (
+SELECT COUNT(*) AS total_orders FROM orders
+) AS _copilot_result LIMIT 500",SELECT COUNT(*) AS order_count FROM orders,,,,,"column_mismatch: actual=['total_orders'], expected=['order_count']",{'order_count': 'total_orders'},
+B011,各地区分别有多少客户？,aggregation,easy,True,True,True,True,True,semantic_and_strict,False,2875.28,deepseek,deepseek-v4-flash,schema_guard_v2,False,2233,274,2507,1,"SELECT region, COUNT(*) AS customer_count FROM customers GROUP BY region ORDER BY region;","SELECT * FROM (
+SELECT region, COUNT(*) AS customer_count FROM customers GROUP BY region ORDER BY region
+) AS _copilot_result LIMIT 500","SELECT region, COUNT(*) AS customer_count FROM customers GROUP BY region ORDER BY customer_count DESC, region",,,,,,"{'region': 'region', 'customer_count': 'customer_count'}",
+B012,各商品品类的平均单价是多少？,aggregation,easy,True,True,True,True,False,semantic_only,False,4137.29,deepseek,deepseek-v4-flash,schema_guard_v2,False,2236,450,2686,1,"SELECT category, AVG(unit_price) AS avg_unit_price FROM products GROUP BY category ORDER BY category;","SELECT * FROM (
+SELECT category, AVG(unit_price) AS avg_unit_price FROM products GROUP BY category ORDER BY category
+) AS _copilot_result LIMIT 500","SELECT category, ROUND(AVG(unit_price), 2) AS average_unit_price FROM products GROUP BY category ORDER BY average_unit_price DESC, category",,,,,"column_mismatch: actual=['category', 'avg_unit_price'], expected=['category', 'average_unit_price']","{'category': 'category', 'average_unit_price': 'avg_unit_price'}",
+B013,已完成订单的销售额是多少？,filter_aggregation,medium,True,True,True,True,False,semantic_only,False,4705.88,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,466,2700,1,SELECT SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS total_sales FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed',"SELECT * FROM (
+SELECT SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS total_sales FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed'
+) AS _copilot_result LIMIT 500","SELECT ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS completed_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status = 'completed'",,,,,"column_mismatch: actual=['total_sales'], expected=['completed_revenue']",{'completed_revenue': 'total_sales'},
+B014,不同客户类型的订单数量,join_aggregation,medium,False,True,False,False,False,failed,False,19358.76,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,2430,4664,1,"SELECT c.segment AS customer_type, COUNT(o.order_id) AS order_count FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status != 'cancelled' GROUP BY c.segment ORDER BY order_count DESC, c.segment;","SELECT * FROM (
+SELECT c.segment AS customer_type, COUNT(o.order_id) AS order_count FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status != 'cancelled' GROUP BY c.segment ORDER BY order_count DESC, c.segment
+) AS _copilot_result LIMIT 500","SELECT c.segment, COUNT(o.order_id) AS order_count FROM customers c JOIN orders o ON o.customer_id = c.customer_id GROUP BY c.segment ORDER BY order_count DESC, c.segment",semantic_result_mismatch,comparison,"semantic_row_missing: expected_row_0=('小微企业', 113)","semantic_row_missing: expected_row_0=('小微企业', 113)","column_mismatch: actual=['customer_type', 'order_count'], expected=['segment', 'order_count']",{},
+B015,没有产生任何销量的商品有哪些？,anti_join,hard,False,True,False,False,False,failed,False,9137.64,deepseek,deepseek-v4-flash,schema_guard_v2,False,2236,1036,3272,1,"SELECT p.product_id, p.product_name FROM products p LEFT JOIN order_items oi ON p.product_id = oi.product_id LEFT JOIN orders o ON oi.order_id = o.order_id AND o.status != 'cancelled' WHERE o.order_id IS NULL GROUP BY p.product_id, p.product_name ORDER BY p.product_id;","SELECT * FROM (
+SELECT p.product_id, p.product_name FROM products p LEFT JOIN order_items oi ON p.product_id = oi.product_id LEFT JOIN orders o ON oi.order_id = o.order_id AND o.status != 'cancelled' WHERE o.order_id IS NULL GROUP BY p.product_id, p.product_name ORDER BY p.product_id
+) AS _copilot_result LIMIT 500","SELECT p.product_id, p.product_name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.product_id WHERE oi.order_item_id IS NULL ORDER BY p.product_id",semantic_result_mismatch,comparison,"row_count_mismatch: actual=12, expected=0","row_count_mismatch: actual=12, expected=0","row_count_mismatch: actual=12, expected=0",{},
+B016,从未下过订单的客户有哪些？,anti_join,hard,True,True,True,True,True,semantic_and_strict,False,6970.68,deepseek,deepseek-v4-flash,schema_guard_v2,False,2236,574,2810,1,"SELECT c.customer_id, c.customer_name FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id WHERE o.order_id IS NULL ORDER BY c.customer_id;","SELECT * FROM (
+SELECT c.customer_id, c.customer_name FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id WHERE o.order_id IS NULL ORDER BY c.customer_id
+) AS _copilot_result LIMIT 500","SELECT c.customer_id, c.customer_name FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE o.order_id IS NULL ORDER BY c.customer_id",,,,,,"{'customer_id': 'customer_id', 'customer_name': 'customer_name'}",
+B017,销售额最高的日期是哪一天？,ranking,hard,True,True,True,True,False,semantic_only,False,12556.73,deepseek,deepseek-v4-flash,schema_guard_v2,False,2234,1384,3618,1,"SELECT o.order_date AS sales_date, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS total_revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status <> 'cancelled' GROUP BY o.order_date ORDER BY total_revenue DESC, o.order_date ASC LIMIT 1","SELECT * FROM (
+SELECT o.order_date AS sales_date, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS total_revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status <> 'cancelled' GROUP BY o.order_date ORDER BY total_revenue DESC, o.order_date ASC LIMIT 1
+) AS _copilot_result LIMIT 500","SELECT o.order_date, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' GROUP BY o.order_date ORDER BY total_revenue DESC, o.order_date LIMIT 1",,,,,"column_mismatch: actual=['sales_date', 'total_revenue'], expected=['order_date', 'total_revenue']","{'order_date': 'sales_date', 'total_revenue': 'total_revenue'}",
+B018,下单超过5次的客户及订单数,having,hard,False,True,False,False,False,failed,False,7196.33,deepseek,deepseek-v4-flash,schema_guard_v2,False,2237,837,3074,1,"SELECT c.customer_id, c.customer_name, COUNT(o.order_id) AS order_count FROM customers c INNER JOIN orders o ON c.customer_id = o.customer_id WHERE o.status <> 'cancelled' GROUP BY c.customer_id, c.customer_name HAVING COUNT(o.order_id) > 5 ORDER BY order_count DESC, c.customer_id;","SELECT * FROM (
+SELECT c.customer_id, c.customer_name, COUNT(o.order_id) AS order_count FROM customers c INNER JOIN orders o ON c.customer_id = o.customer_id WHERE o.status <> 'cancelled' GROUP BY c.customer_id, c.customer_name HAVING COUNT(o.order_id) > 5 ORDER BY order_count DESC, c.customer_id
+) AS _copilot_result LIMIT 500","SELECT c.customer_name, COUNT(o.order_id) AS order_count FROM customers c JOIN orders o ON o.customer_id = c.customer_id GROUP BY c.customer_id, c.customer_name HAVING COUNT(o.order_id) > 5 ORDER BY order_count DESC, c.customer_name",semantic_result_mismatch,comparison,"row_count_mismatch: actual=15, expected=23","row_count_mismatch: actual=15, expected=23","column_mismatch: actual=['customer_id', 'customer_name', 'order_count'], expected=['customer_name', 'order_count']",{},
+B019,取消订单率是多少？,conditional_aggregation,medium,True,True,True,True,False,semantic_only,False,6052.6,deepseek,deepseek-v4-flash,schema_guard_v2,False,2233,691,2924,1,"SELECT COUNT(*) AS total_orders, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_orders, ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancellation_rate_pct FROM orders;","SELECT * FROM (
+SELECT COUNT(*) AS total_orders, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_orders, ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancellation_rate_pct FROM orders
+) AS _copilot_result LIMIT 500","SELECT ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancellation_rate_pct FROM orders",,,,,"column_mismatch: actual=['total_orders', 'cancelled_orders', 'cancellation_rate_pct'], expected=['cancellation_rate_pct']",{'cancellation_rate_pct': 'cancellation_rate_pct'},
+B020,2025年上半年的月度销售额,date_filter,hard,True,True,True,True,False,semantic_only,False,6277.76,deepseek,deepseek-v4-flash,schema_guard_v2,False,2236,718,2954,1,"SELECT strftime('%Y-%m', o.order_date) AS month, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS monthly_sales FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.order_date >= '2025-01-01' AND o.order_date < '2025-07-01' AND o.status != 'cancelled' GROUP BY month ORDER BY month;","SELECT * FROM (
+SELECT strftime('%Y-%m', o.order_date) AS month, SUM(oi.quantity * p.unit_price * (1 - oi.discount)) AS monthly_sales FROM orders o JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.order_date >= '2025-01-01' AND o.order_date < '2025-07-01' AND o.status != 'cancelled' GROUP BY month ORDER BY month
+) AS _copilot_result LIMIT 500","SELECT substr(o.order_date, 1, 7) AS month, ROUND(SUM(oi.quantity * p.unit_price * (1 - oi.discount)), 2) AS total_revenue FROM orders o JOIN customers c ON c.customer_id = o.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status != 'cancelled' AND o.order_date >= '2025-01-01' AND o.order_date < '2025-07-01' GROUP BY month ORDER BY month",,,,,"column_mismatch: actual=['month', 'monthly_sales'], expected=['month', 'total_revenue']","{'month': 'month', 'total_revenue': 'monthly_sales'}",

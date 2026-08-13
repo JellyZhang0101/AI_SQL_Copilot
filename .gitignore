@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+.DS_Store
+*.log
+runtime/
+reports/benchmark_latest.json
+reports/benchmark_latest.csv
+reports/benchmark_latest.md
+reports/ci_baseline.json
+reports/ci_baseline.csv
+reports/ci_baseline.md

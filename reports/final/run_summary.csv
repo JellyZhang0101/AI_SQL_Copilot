@@ -1,0 +1,7 @@
+run,prompt,provider,model,cases,semantic_accuracy,strict_contract_accuracy,execution_success_rate,p50_latency_ms,p95_latency_ms,total_tokens,avg_tokens_per_case
+final_baseline_run1,baseline_v1,deepseek,deepseek-v4-flash,20,0.55,0.25,1.0,5982.4400000000005,14633.518000000004,58615,2930.75
+final_schema_guard_run1,schema_guard_v2,deepseek,deepseek-v4-flash,20,0.8,0.1,1.0,7518.005,30746.427,68041,3402.05
+final_baseline_run2,baseline_v1,deepseek,deepseek-v4-flash,20,0.55,0.2,1.0,5093.459999999999,17183.61300000001,58235,2911.75
+final_schema_guard_run2,schema_guard_v2,deepseek,deepseek-v4-flash,20,0.9,0.2,1.0,6300.01,19587.358,63931,3196.55
+final_baseline_run3,baseline_v1,deepseek,deepseek-v4-flash,20,0.55,0.1,1.0,5041.985000000001,11618.389000000021,58498,2924.9
+final_schema_guard_run3,schema_guard_v2,deepseek,deepseek-v4-flash,20,0.75,0.15,1.0,6157.17,18145.74050000001,66074,3303.7

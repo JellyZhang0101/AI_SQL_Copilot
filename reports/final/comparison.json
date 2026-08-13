@@ -1,0 +1,28 @@
+[
+  {
+    "prompt": "baseline_v1",
+    "runs": 3,
+    "semantic_accuracy_mean": 0.55,
+    "semantic_accuracy_sd": 0.0,
+    "strict_contract_accuracy_mean": 0.18333333333333335,
+    "strict_contract_accuracy_sd": 0.07637626158259733,
+    "execution_success_rate_mean": 1.0,
+    "p50_latency_ms_mean": 5372.628333333333,
+    "p95_latency_ms_mean": 14478.506666666677,
+    "total_tokens_mean": 58449.333333333336,
+    "avg_tokens_per_case_mean": 2922.4666666666667
+  },
+  {
+    "prompt": "schema_guard_v2",
+    "runs": 3,
+    "semantic_accuracy_mean": 0.8166666666666668,
+    "semantic_accuracy_sd": 0.07637626158259735,
+    "strict_contract_accuracy_mean": 0.15000000000000002,
+    "strict_contract_accuracy_sd": 0.05,
+    "execution_success_rate_mean": 1.0,
+    "p50_latency_ms_mean": 6658.3949999999995,
+    "p95_latency_ms_mean": 22826.508500000007,
+    "total_tokens_mean": 66015.33333333333,
+    "avg_tokens_per_case_mean": 3300.7666666666664
+  }
+]

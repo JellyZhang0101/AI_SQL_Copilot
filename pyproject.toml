@@ -1,0 +1,10 @@
+[project]
+name = "ai-sql-copilot"
+version = "1.0.0"
+description = "A safe, observable and evaluable natural-language-to-SQL analytics copilot for CSV and SQLite data."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
