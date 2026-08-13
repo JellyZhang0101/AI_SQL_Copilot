@@ -144,8 +144,8 @@ Prompt 版本：
 
 ## Streamlit 页面
 
-![home_page.png](assets\home_page.png)
-![history_page.png](assets\history_page.png)
+![home_page.png](assets/home_page.png)
+![history_page.png](assets/history_page.png)
 
 ### 自然语言查询
 
